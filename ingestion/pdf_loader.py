@@ -1,40 +1,43 @@
 
-from pathlib import Path
-import pymupdf as fitz  # PyMuPDF
+import pymupdf as fitz
 
-def extract_pdf_text(pdf_path):
-    """
-    Extract text from a PDF page by page.
 
-    Args:
-        pdf_path (str): Path to the PDF file.
-
-    Returns:
-        list: A list of dictionaries containing page numbers and text.
-    """
+def _extract_pages(pdf_document):
+    """Extract text page by page while retaining page numbers."""
 
     extracted_pages = []
 
     try:
-        pdf_document = fitz.open(pdf_path)
-
         for page_index, page in enumerate(pdf_document):
-
-            # Extract text from the current page
             page_text = page.get_text("text")
 
-            # Store page number and extracted text
-            page_data = {
+            extracted_pages.append({
                 "page_number": page_index + 1,
                 "text": page_text.strip()
-            }
+            })
 
-            extracted_pages.append(page_data)
-
+    finally:
         pdf_document.close()
 
-        return extracted_pages
+    return extracted_pages
 
-    except Exception as e:
-        print(f"Error extracting PDF text: {e}")
-        return []
+
+def extract_pdf_text(pdf_path):
+    """Extract PDF text from a file path."""
+
+    pdf_document = fitz.open(pdf_path)
+    return _extract_pages(pdf_document)
+
+
+def extract_pdf_text_from_bytes(pdf_bytes):
+    """Extract PDF text directly from uploaded PDF bytes."""
+
+    if not pdf_bytes:
+        raise ValueError("Uploaded PDF is empty.")
+
+    pdf_document = fitz.open(
+        stream=pdf_bytes,
+        filetype="pdf"
+    )
+
+    return _extract_pages(pdf_document)
